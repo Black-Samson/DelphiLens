@@ -308,7 +308,16 @@ export async function mineMarket(db: DB, market: MarketInfo, deps: MinerDeps): P
   const accepted = passing
     .filter((p) => stance && p.verification.stance === stance)
     .slice(0, MAX_SOURCES_PER_SUBMISSION);
-  if (!accepted.length || !stance) return outcome;
+  if (!accepted.length || !stance) {
+    if (searchStats.queries && searchStats.failed * 2 >= searchStats.queries) {
+      const warning =
+        `Network problem: ${searchStats.failed} of ${searchStats.queries} searches failed, so this is not a real ` +
+        "\"no evidence\" result. Check your internet connection (on WSL, run \"wsl --shutdown\" in PowerShell and reopen Ubuntu), then mine again.";
+      outcome.log.push(warning);
+      deps.onProgress?.(warning);
+    }
+    return outcome;
+  }
 
   deps.onProgress?.(`Writing the note from ${accepted.length} source(s)...`);
   let brief: string;
