@@ -32,5 +32,27 @@ export function liveTrackers(market: Pick<MarketInfo, "question">): Tracker[] {
     const date = questionDate(q);
     if (date) trackers.push({ url: `https://www.ge.ch/votations/${date}/`, title: "Canton of Geneva: running turnout before vote day" });
   }
+  // NYC Central Park weather markets: the NWS point forecast for the park (updated several times a day).
+  if (/\bCentral Park\b/i.test(q) && /\b(temperature|°F|snow|rain|precipitation)\b/i.test(q)) {
+    trackers.push({
+      url: "https://forecast.weather.gov/MapClick.php?lat=40.7829&lon=-73.9654&unit=0&lg=english&FcstType=text",
+      title: "NWS point forecast for Central Park, New York",
+    });
+  }
   return trackers;
+}
+
+/**
+ * Pages that are a live reading by nature: a forecast or current-conditions page shows what is
+ * true at the moment it is read, so it is dated by when DelphiLens read it.
+ */
+const LIVE_PAGES: RegExp[] = [
+  /^https?:\/\/forecast\.weather\.gov\/MapClick\.php/i,
+  /^https?:\/\/tgftp\.nws\.noaa\.gov\/weather\/current\//i,
+  /^https?:\/\/services\.swpc\.noaa\.gov\/text\//i,
+  /^https?:\/\/www\.pegelonline\.wsv\.de\//i,
+];
+
+export function isLivePage(url: string): boolean {
+  return LIVE_PAGES.some((re) => re.test(url));
 }

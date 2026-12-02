@@ -19,7 +19,7 @@ import { isGithubNoise, marketRepo, releasesApiUrl } from "./github";
 import { dataSourceHosts } from "./queries";
 import type { SearchProvider, SearchResult } from "./search";
 import { saveSnapshots } from "./snapshots";
-import { liveTrackers } from "./trackers";
+import { isLivePage, liveTrackers } from "./trackers";
 import { saveReading, trendNote } from "./readings";
 import { isFresh, isPaywalled, isUnusableLink, marketOpenedAt, rankResults } from "./sources";
 import { composeNote } from "./note";
@@ -249,7 +249,7 @@ export async function mineMarket(db: DB, market: MarketInfo, deps: MinerDeps): P
     checked++;
     // Live data (a JSON API) is dated by when it was read: that is when the fact was observed.
     // Running-count pages (see trackers.ts) are dated by when they were read, like live data.
-    const tracked = liveTrackers(market).some((t) => t.url === candidate.url);
+    const tracked = isLivePage(candidate.url) || liveTrackers(market).some((t) => t.url === candidate.url);
     const readAt = page.retrievedAt ?? (tracked ? now.toISOString() : undefined);
     const result = {
       ...candidate,
