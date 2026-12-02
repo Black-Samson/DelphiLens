@@ -136,16 +136,29 @@ $("toggle-auto").addEventListener("change", (e) => setSwitch("autoSubmit", e.tar
 
 // ---------------------------------------------------------------- markets
 async function loadMarkets() {
-  const markets = await api("GET", "/api/markets");
+  const now = Date.now();
+  const left = (m) => (m.evidenceCutoff ? Date.parse(m.evidenceCutoff) - now : Infinity);
+  // Open markets first, soonest cutoff first; markets past their cutoff go to the bottom, greyed out.
+  const markets = (await api("GET", "/api/markets")).sort((a, b) => {
+    const pa = left(a) <= 0, pb = left(b) <= 0;
+    return pa === pb ? (pa ? left(b) - left(a) : left(a) - left(b)) : pa ? 1 : -1;
+  });
+  const timeLeft = (m) => {
+    const ms = left(m);
+    if (ms === Infinity) return "";
+    if (ms <= 0) return `<div class="muted" style="font-size:12px">closed for evidence</div>`;
+    const h = Math.floor(ms / 3_600_000);
+    return `<div class="muted" style="font-size:12px">${h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : `${h}h ${Math.floor((ms % 3_600_000) / 60_000)}m`} left</div>`;
+  };
   $("markets").innerHTML =
     markets
       .map(
-        (m) => `<tr>
+        (m) => `<tr${left(m) <= 0 ? ' style="opacity:.45"' : ""}>
           <td>${m.url ? `<a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.question)}</a>` : esc(m.question)}
             <div class="muted" style="font-size:12px">${esc(m.category)}</div></td>
-          <td>${pct(m.yesOdds)}</td><td>${usd(m.rewardPot)}</td><td>${day(m.evidenceCutoff)}</td>
+          <td>${pct(m.yesOdds)}</td><td>${usd(m.rewardPot)}</td><td>${day(m.evidenceCutoff)} UTC${timeLeft(m)}</td>
           <td><span class="pill ${esc(m.stance)}">${esc(m.stance)}</span></td><td>${m.used}/3</td>
-          <td><button data-mine="${esc(m.marketId)}" ${m.used >= 3 ? "disabled" : ""}>Mine now</button></td></tr>`,
+          <td><button data-mine="${esc(m.marketId)}" ${m.used >= 3 || left(m) <= 0 ? "disabled" : ""}>Mine now</button></td></tr>`,
       )
       .join("") || `<tr><td colspan="7" class="muted">No markets yet. Press Refresh markets.</td></tr>`;
 }
