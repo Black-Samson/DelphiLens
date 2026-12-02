@@ -163,3 +163,10 @@ describe("verifier", () => {
     expect(validateBrief(brief)).toEqual([]);
   });
 });
+
+describe("calendar", () => {
+  it("lists weekdays with dates so forecast periods map to the right day", async () => {
+    const { calendar } = await import("../src/research/verifier");
+    expect(calendar("2026-12-02T19:00:00Z", 3)).toBe("Wed 2026-12-02, Thu 2026-12-03, Fri 2026-12-04");
+  });
+});

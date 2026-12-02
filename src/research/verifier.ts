@@ -49,11 +49,21 @@ const asBool = (v: unknown) => (typeof v === "string" ? ["true", "yes", "1"].inc
 
 const MAX_CRITERIA_CHARS = 1500;
 
+/** The next 10 days as "Wed 2026-12-02, Thu 2026-12-03, ..." so the AI never guesses weekdays. */
+export function calendar(nowIso: string, days = 10): string {
+  const start = Date.parse(nowIso);
+  return Array.from({ length: days }, (_, i) => {
+    const d = new Date(start + i * 86_400_000);
+    return `${d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${d.toISOString().slice(0, 10)}`;
+  }).join(", ");
+}
+
 function header(task: string, market: MarketInfo, result: SearchResult): string {
   const now = new Date().toISOString();
   const lines = [
     `TASK: ${task}`,
-    `NOW: ${now} (the current time. Anything after it has not happened yet: never state that something did or did not happen in a period that has not finished.)`,
+    `NOW: ${now} (${new Date(now).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" })} UTC; the current time. Anything after it has not happened yet: never state that something did or did not happen in a period that has not finished.)`,
+    `CALENDAR: ${calendar(now)} (use it to match forecast periods such as "Thursday Night" to dates; an overnight low listed under a day's "Night" falls mostly after midnight, on the next date)`,
     `QUESTION: ${market.question}`,
     `CURRENT_YES_ODDS: ${market.yesOdds ?? "unknown"}`,
     `EVIDENCE_CUTOFF: ${market.evidenceCutoff ?? "unknown"}`,
