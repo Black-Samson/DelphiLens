@@ -68,6 +68,8 @@ export interface MinerDeps {
   maxAgeDays: number;
   now?: () => Date;
   onIssue?: (kind: string, detail: string, context?: Record<string, unknown>) => void;
+  /** Pages the operator wants checked first (a lead they found). They go through every check like any result. */
+  leads?: string[];
   /** Live progress lines (the CLI prints them as mining runs). */
   onProgress?: (line: string) => void;
 }
@@ -143,14 +145,17 @@ export async function findCandidates(
   // The market's listed data sources are where the answer will appear: always check them directly, first.
   const repo = marketRepo(market);
   const trackers = new Map(liveTrackers(market).map((t) => [t.url, t.title]));
-  const direct = [...(repo ? [releasesApiUrl(repo)] : []), ...(market.dataSources ?? []), ...trackers.keys()]
+  const leads = new Set((deps.leads ?? []).map((u) => u.trim()).filter((u) => /^https?:\/\//i.test(u)));
+  const direct = [...leads, ...(repo ? [releasesApiUrl(repo)] : []), ...(market.dataSources ?? []), ...trackers.keys()]
     .filter((url, i, all) => {
       const key = normalizeUrl(url);
       const first = all.findIndex((u) => normalizeUrl(u) === key) === i;
-      return first && !seen.has(key) && !isPaywalled(url);
+      return first && (leads.has(url) || !seen.has(key)) && !isPaywalled(url);
     })
     .map((url) => ({
-      title: url.includes("api.github.com")
+      title: leads.has(url)
+        ? "Lead from the operator"
+        : url.includes("api.github.com")
         ? `GitHub releases of ${repo}`
         : (trackers.get(url) ?? "Official data source listed by the market"),
       url,

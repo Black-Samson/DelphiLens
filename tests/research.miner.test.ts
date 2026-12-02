@@ -40,6 +40,14 @@ describe("candidate search", () => {
     expect(found[0].url).toMatch(/\.gov\//);
   });
 
+  it("checks operator leads first, even when a search also found them", async () => {
+    const { deps } = setup();
+    deps.leads = ["https://news.example.org/lead", "not a url"];
+    const found = await findCandidates(market, deps);
+    expect(found[0]).toMatchObject({ url: "https://news.example.org/lead", title: "Lead from the operator" });
+    expect(found.some((r) => r.url === "not a url")).toBe(false);
+  });
+
   it("reports progress while it works", async () => {
     const { db, deps } = setup();
     const lines: string[] = [];
