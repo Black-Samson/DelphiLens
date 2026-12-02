@@ -319,3 +319,15 @@ describe("markets with official data sources", () => {
     expect(found.filter((r) => r.url.includes("api.github.com"))).toHaveLength(1);
   });
 });
+
+describe("evidence cutoff", () => {
+  it("refuses to mine a market past its cutoff, before any search", async () => {
+    const { db, deps } = setup();
+    let searched = false;
+    deps.search = { search: async () => ((searched = true), []) };
+    const out = await mineMarket(db, { ...market, evidenceCutoff: "2026-11-24T11:00:00Z" }, deps);
+    expect(out.status).toBe("blocked");
+    expect(out.log[0]).toMatch(/Evidence cutoff passed/);
+    expect(searched).toBe(false);
+  });
+});

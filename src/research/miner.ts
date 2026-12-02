@@ -189,6 +189,13 @@ export async function mineMarket(db: DB, market: MarketInfo, deps: MinerDeps): P
     log: [],
   };
 
+  // Past the evidence cutoff Delphi refuses submissions: don't spend searches on it.
+  if (market.evidenceCutoff && new Date(market.evidenceCutoff) <= now) {
+    outcome.status = "blocked";
+    outcome.log.push(`Evidence cutoff passed (${market.evidenceCutoff}): Delphi no longer accepts evidence on this market`);
+    return outcome;
+  }
+
   if (countSubmissions(db, market.marketId) >= MAX_SUBMISSIONS_PER_MARKET) {
     outcome.status = "blocked";
     outcome.log.push(`Max ${MAX_SUBMISSIONS_PER_MARKET} submissions reached`);
