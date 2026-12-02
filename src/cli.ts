@@ -18,7 +18,8 @@ const HELP = `DelphiLens commands (run with: npm start -- <command>)
   doctor                 Check the API key, terms, markets and limits (run this first)
   status                 Mode, qualification progress and earnings
   markets                Refresh and list open competition markets
-  mine [marketId]        Mine evidence (best market, or the one given)
+  mine [marketId] [--lead URL ...]
+                         Mine evidence (best market, or the one given); --lead adds a page to check first
   drafts                 List drafts waiting for approval
   approve <id>           Submit a draft to Delphi
   discard <id>           Throw a draft away
@@ -86,10 +87,12 @@ async function main(argv: string[]): Promise<void> {
           // Mining can still use the markets saved from the last successful refresh.
           console.log(`Warning: market list not refreshed (${(err as Error).message}). Using saved markets.`);
         }
-        const market = args[0] ? getMarket(app.db, args[0]) : listMarkets(app.db)[0];
-        if (!market) throw new Error(`Unknown market ${args[0]}`);
+        const leads = args.flatMap((a, i) => (args[i - 1] === "--lead" ? [a] : []));
+        const target = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--lead");
+        const market = target ? getMarket(app.db, target) : listMarkets(app.db)[0];
+        if (!market) throw new Error(`Unknown market ${target}`);
         console.log(`Mining: ${market.question}\n(this takes 1 to 5 minutes)\n`);
-        const out = await mineMarket(app.db, market, { ...minerDeps(app), onProgress: (l) => console.log(`  ... ${l}`) });
+        const out = await mineMarket(app.db, market, { ...minerDeps(app), leads, onProgress: (l) => console.log(`  ... ${l}`) });
         console.log("");
         console.log(`${out.status}${out.stance ? ` (${out.stance})` : ""}: ${market.question}`);
         if (out.note) console.log(`\n${out.note}\n\n${out.links.join("\n")}`);
