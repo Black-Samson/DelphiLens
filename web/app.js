@@ -171,7 +171,9 @@ $("markets").addEventListener("click", (e) => {
     const started = Date.now();
     const tick = setInterval(() => (button.textContent = `Mining ${Math.round((Date.now() - started) / 1000)}s`), 1000);
     try {
-      const out = await api("POST", `/api/markets/${encodeURIComponent(button.dataset.mine)}/mine`);
+      const leads = $("leads").value.split(/\s+/).filter((u) => /^https?:\/\//i.test(u));
+      const out = await api("POST", `/api/markets/${encodeURIComponent(button.dataset.mine)}/mine`, { leads });
+      if (out.status === "draft_created") $("leads").value = "";
       showMineResult(out);
       toast(out.status === "draft_created" ? `Draft ready (${out.stance}).` : "No new evidence this time. Details are under Refresh markets.");
     } finally {

@@ -95,7 +95,7 @@ export function createHandler(makeApp: () => App) {
         used: countSubmissions(app.db, m.marketId),
       }))],
     ["POST", /^\/api\/markets\/refresh$/, async () => ({ new: syncMarkets(app.db, await fetchMarkets(app.settings)).length })],
-    ["POST", /^\/api\/markets\/([^/]+)\/mine$/, async (m) => {
+    ["POST", /^\/api\/markets\/([^/]+)\/mine$/, async (m, req) => {
       const market = getMarket(app.db, decodeURIComponent(m[1]));
       if (!market) throw new HttpError(404, "Unknown market");
       if (mining.has(market.marketId)) {
@@ -105,7 +105,9 @@ export function createHandler(makeApp: () => App) {
       try {
       // Progress goes to the terminal running the dashboard, so long runs are visible.
       console.log(`\nMining: ${market.question}`);
-      const out = await mineMarket(app.db, market, { ...minerDeps(app), onProgress: (l) => console.log(`  ... ${l}`) });
+      const body = await readJson(req);
+      const leads = Array.isArray(body.leads) ? body.leads.map(String).slice(0, 5) : [];
+      const out = await mineMarket(app.db, market, { ...minerDeps(app), leads, onProgress: (l) => console.log(`  ... ${l}`) });
       console.log(`  => ${out.status}${out.stance ? ` (${out.stance})` : ""}`);
       return { ...out, question: market.question };
       } finally {
