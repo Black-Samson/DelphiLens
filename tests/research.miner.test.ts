@@ -290,6 +290,8 @@ describe("markets with official data sources", () => {
       question: "Will English Wikipedia siteinfo API show at least 7,275,500 articles on Dec 10, 2026?",
       dataSources: ["https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&siprop=statistics"],
       resolutionCriteria: null,
+      // This test runs on the real clock, so keep the evidence cutoff in the future.
+      evidenceCutoff: new Date(Date.now() + 86_400_000).toISOString(),
     };
     saveMarkets(db, [wiki]);
     deps.now = () => new Date();

@@ -30,3 +30,11 @@ describe("weather trackers", () => {
     expect(isLivePage("https://www.weather.gov/okx/centralparkhistorical")).toBe(false);
   });
 });
+
+describe("release schedule trackers", () => {
+  it("adds the Kubernetes patch schedule and reads it as live", () => {
+    const t = liveTrackers({ question: "Will Kubernetes v1.37.4 be published as a GitHub release by Dec 10, 2026?" });
+    expect(t.map((x) => x.url)).toContain("https://kubernetes.io/releases/patch-releases/");
+    expect(isLivePage("https://www.kubernetes.io/releases/patch-releases/")).toBe(true);
+  });
+});

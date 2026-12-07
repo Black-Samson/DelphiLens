@@ -32,6 +32,10 @@ export function liveTrackers(market: Pick<MarketInfo, "question">): Tracker[] {
     const date = questionDate(q);
     if (date) trackers.push({ url: `https://www.ge.ch/votations/${date}/`, title: "Canton of Geneva: running turnout before vote day" });
   }
+  // Kubernetes release markets: the official monthly patch-release schedule.
+  if (/\bKubernetes\b/i.test(q) && /\brelease/i.test(q)) {
+    trackers.push({ url: "https://kubernetes.io/releases/patch-releases/", title: "Kubernetes patch release schedule" });
+  }
   // NYC Central Park weather markets: the NWS point forecast for the park (updated several times a day).
   if (/\bCentral Park\b/i.test(q) && /\b(temperature|°F|snow|rain|precipitation)\b/i.test(q)) {
     trackers.push({
@@ -51,6 +55,8 @@ const LIVE_PAGES: RegExp[] = [
   /^https?:\/\/tgftp\.nws\.noaa\.gov\/weather\/current\//i,
   /^https?:\/\/services\.swpc\.noaa\.gov\/text\//i,
   /^https?:\/\/www\.pegelonline\.wsv\.de\//i,
+  // Release schedules: the page shows the current plan ("Next patch release is ...") when read.
+  /^https?:\/\/(www\.)?kubernetes\.io\/releases\/patch-releases\/?$/i,
 ];
 
 export function isLivePage(url: string): boolean {
