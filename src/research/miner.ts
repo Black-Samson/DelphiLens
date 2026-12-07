@@ -19,7 +19,7 @@ import { isGithubNoise, marketRepo, releasesApiUrl } from "./github";
 import { dataSourceHosts } from "./queries";
 import type { SearchProvider, SearchResult } from "./search";
 import { saveSnapshots } from "./snapshots";
-import { isLivePage, liveTrackers } from "./trackers";
+import { isLivePage, isReusableLiveSource, liveTrackers } from "./trackers";
 import { saveReading, trendNote } from "./readings";
 import { isFresh, isPaywalled, isUnusableLink, marketOpenedAt, rankResults } from "./sources";
 import { composeNote } from "./note";
@@ -222,7 +222,7 @@ export async function mineMarket(db: DB, market: MarketInfo, deps: MinerDeps): P
     if (checked >= MAX_EXAMINED) break;
     tried++;
     deps.onProgress?.(`Source ${tried}/${candidates.length} (${checked}/${MAX_EXAMINED} read so far): ${candidate.url}`);
-    if (findDuplicates(db, [candidate.url], "").length) {
+    if (!isReusableLiveSource(candidate.url) && findDuplicates(db, [candidate.url], "").length) {
       outcome.log.push(`Already used: ${candidate.url}`);
       continue;
     }

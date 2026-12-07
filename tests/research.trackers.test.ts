@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLivePage, liveTrackers, questionDate } from "../src/research/trackers";
+import { isLivePage, isReusableLiveSource, liveTrackers, questionDate } from "../src/research/trackers";
 
 describe("questionDate", () => {
   it("reads US and European date styles", () => {
@@ -36,5 +36,14 @@ describe("release schedule trackers", () => {
     const t = liveTrackers({ question: "Will Kubernetes v1.37.4 be published as a GitHub release by Dec 10, 2026?" });
     expect(t.map((x) => x.url)).toContain("https://kubernetes.io/releases/patch-releases/");
     expect(isLivePage("https://www.kubernetes.io/releases/patch-releases/")).toBe(true);
+  });
+});
+
+describe("isReusableLiveSource", () => {
+  it("allows a fresh reading of a live API to be cited again", () => {
+    expect(isReusableLiveSource("https://api.github.com/repos/oven-sh/bun/releases?per_page=15")).toBe(true);
+    expect(isReusableLiveSource("https://en.wikipedia.org/w/api.php?action=query&meta=siteinfo&siprop=statistics")).toBe(true);
+    expect(isReusableLiveSource("https://github.com/oven-sh/bun/releases/tag/bun-v1.4.5")).toBe(false);
+    expect(isReusableLiveSource("https://news.example.org/story")).toBe(false);
   });
 });

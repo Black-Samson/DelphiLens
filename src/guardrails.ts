@@ -1,4 +1,5 @@
 import type { DB } from "./db";
+import { isReusableLiveSource } from "./research/trackers";
 import { hashText, hashUrl } from "./hashing";
 
 export const MAX_SUBMISSIONS_PER_MARKET = 3;
@@ -67,6 +68,7 @@ export function findDuplicates(db: DB, links: readonly string[], note: string): 
   const exists = db.prepare("SELECT 1 FROM claim_hashes WHERE hash = ?");
   const reasons: string[] = [];
   for (const link of links) {
+    if (isReusableLiveSource(link)) continue;
     if (exists.get(hashUrl(link))) reasons.push(`Duplicate source URL: ${link}`);
   }
   if (note.trim() && exists.get(hashText(note))) reasons.push("Duplicate claim summary");

@@ -62,3 +62,19 @@ const LIVE_PAGES: RegExp[] = [
 export function isLivePage(url: string): boolean {
   return LIVE_PAGES.some((re) => re.test(url));
 }
+
+/**
+ * Sources whose content is a fresh reading every time (live data APIs, forecasts, schedules).
+ * Reusing the URL in a later submission is fine: the reading, not the link, is the evidence,
+ * and duplicate claims are still caught by the note's own hash.
+ */
+const LIVE_APIS: RegExp[] = [
+  /^https?:\/\/api\.github\.com\/repos\/[^/]+\/[^/]+\/releases/i,
+  /^https?:\/\/[a-z-]+\.wikipedia\.org\/w\/api\.php\?.*siteinfo/i,
+  /^https?:\/\/services\.swpc\.noaa\.gov\//i,
+  /^https?:\/\/nodejs\.org\/dist\/index\.json/i,
+];
+
+export function isReusableLiveSource(url: string): boolean {
+  return isLivePage(url) || LIVE_APIS.some((re) => re.test(url));
+}
